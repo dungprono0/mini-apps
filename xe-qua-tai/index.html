@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Overloaded Bike | Xe máy quá tải</title>
+<meta name="description" content="One-tap balance game: stack fridges, chicken cages and kumquat trees on a Vietnamese motorbike. Trò chơi một chạm: chất hàng lên xe máy, đừng để đổ!">
+<style>
+html,body{margin:0;height:100%;background:#1b1f2a;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative}
+canvas{display:block;touch-action:none;border-radius:8px}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(16,20,32,.72);color:#fff;text-align:center;padding:24px;border-radius:8px}
+.ov.hide{display:none}
+h1{margin:0;font-size:34px;line-height:1.1}
+p{margin:0;opacity:.85;font-size:15px}
+button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:12px 22px;background:#ffb300;color:#222;cursor:pointer;min-width:200px}
+button.alt{background:#37405a;color:#fff}
+button:active{transform:scale(.97)}
+.big{font-size:56px;font-weight:800}
+.row{display:flex;gap:8px}
+.row button{min-width:0;padding:8px 14px;font-size:13px}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+<canvas id="c"></canvas>
+<div class="ov" id="menu">
+  <h1 id="t_title"></h1>
+  <p id="t_sub"></p>
+  <button id="b_daily"></button>
+  <button id="b_free" class="alt"></button>
+  <div class="row"><button class="alt" id="l_vi">Tiếng Việt</button><button class="alt" id="l_en">English</button></div>
+</div>
+<div class="ov hide" id="over">
+  <p id="t_over"></p>
+  <div class="big" id="o_score">0</div>
+  <p id="o_detail"></p>
+  <button id="b_share"></button>
+  <button id="b_again" class="alt"></button>
+</div>
+</div></div>
+<script>
+(function(){
+"use strict";
+const W=360,H=640,RACK=470,RACKW=110;
+const T={
+ vi:{title:"Xe máy quá tải",sub:"Chạm để thả hàng. Đừng để đổ!",daily:"Thử thách hôm nay",free:"Chơi tự do",over:"Đổ rồi!",items:"món",pts:"điểm",again:"Chơi lại",share:"Chia sẻ",copied:"Đã chép!",best:"Kỷ lục",next:"Tiếp theo",perfect:"Chuẩn!",shareTxt:(d,n,s)=>`🏍️ Xe máy quá tải ${d}: mình chở được ${n} món (${s} điểm). Bạn chở được bao nhiêu?`},
+ en:{title:"Overloaded Bike",sub:"Tap to drop cargo. Don't let it fall!",daily:"Daily challenge",free:"Free play",over:"It fell!",items:"items",pts:"pts",again:"Play again",share:"Share",copied:"Copied!",best:"Best",next:"Next",perfect:"Perfect!",shareTxt:(d,n,s)=>`🏍️ Overloaded Bike ${d}: I carried ${n} items (${s} pts). Can you beat me?`}
+};
+let lang=(localStorage.getItem("xmqt_lang")||((navigator.language||"vi").toLowerCase().startsWith("vi")?"vi":"en"));
+const SPECS=[
+ {k:"fridge",vi:"Tủ lạnh",en:"Fridge",w:54,h:84,d:1.6,c:"#cfd8dc",e:"🧊"},
+ {k:"cage",vi:"Lồng gà",en:"Chicken cage",w:76,h:52,d:.9,c:"#ffcc80",e:"🐔"},
+ {k:"quat",vi:"Cây quất",en:"Kumquat tree",w:52,h:78,d:1.1,c:"#a5d6a7",e:"🍊"},
+ {k:"sack",vi:"Bao tải",en:"Sack",w:84,h:40,d:1.2,c:"#d7ccc8",e:"🛍️"},
+ {k:"foam",vi:"Thùng xốp",en:"Foam box",w:70,h:56,d:.5,c:"#f5f5f5",e:"📦"},
+ {k:"fan",vi:"Quạt",en:"Fan",w:48,h:70,d:.8,c:"#90caf9",e:"🌀"},
+ {k:"bed",vi:"Nệm",en:"Mattress",w:96,h:30,d:.6,c:"#f8bbd0",e:"🛏️"}
+];
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const cv=document.getElementById("c"),ctx=cv.getContext("2d");
+const dpr=Math.min(2,window.devicePixelRatio||1);
+cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
+function fit(){const s=Math.min(innerWidth/W,innerHeight/H);const st=document.getElementById("stage");st.style.width=W*s+"px";st.style.height=H*s+"px";cv.style.width=W*s+"px";cv.style.height=H*s+"px";document.querySelectorAll(".ov").forEach(o=>{o.style.fontSize=Math.max(.6,s)+"em"})}
+addEventListener("resize",fit);fit();
+const $=id=>document.getElementById(id);
+function setLang(l){lang=l;try{localStorage.setItem("xmqt_lang",l)}catch(e){}const t=T[l];$("t_title").textContent=t.title;$("t_sub").textContent=t.sub;$("b_daily").textContent=t.daily;$("b_free").textContent=t.free;$("b_share").textContent=t.share;$("b_again").textContent=t.again;$("t_over").textContent=t.over;document.documentElement.lang=l}
+$("l_vi").onclick=()=>setLang("vi");$("l_en").onclick=()=>setLang("en");setLang(lang);
+
+let state="menu",mode="daily",rng=Math.random,stack=[],falling=null,spec=null,t=0,score=0,count=0,parts=[],pops=[],collapseT=0,scale=1,sway=0,risk=0,scroll=0,best=0,phase=0,lastTs=0;
+function dayKey(){const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+function dayLabel(){const d=new Date();return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")}
+function bestKey(){return "xmqt_best_"+mode}
+function pick(){const b=SPECS[Math.floor(rng()*SPECS.length)];const j=.92+rng()*.16;return Object.assign({},b,{w:Math.round(b.w*j),m:b.w*j*b.h*b.d/1000})}
+function stackH(){let h=0;for(const s of stack)h+=s.h;return h}
+function spawn(){spec=spec||pick();const cur=spec;spec=pick();falling={s:cur,x:0,y:stackH()+70,vy:0,dropped:false}}
+function start(m){mode=m;rng=m==="daily"?mulberry32(dayKey()):Math.random;stack=[];parts=[];pops=[];spec=null;score=0;count=0;scale=1;phase=0;risk=0;t=0;try{best=+localStorage.getItem(bestKey())||0}catch(e){best=0}spawn();state="play";$("menu").classList.add("hide");$("over").classList.add("hide")}
+$("b_daily").onclick=()=>start("daily");$("b_free").onclick=()=>start("free");$("b_again").onclick=()=>start(mode);
+$("b_share").onclick=()=>{const txt=T[lang].shareTxt(mode==="daily"?dayLabel():"",count,score)+" "+location.href;if(navigator.share){navigator.share({text:txt}).catch(()=>{})}else if(navigator.clipboard){navigator.clipboard.writeText(txt).then(()=>{$("b_share").textContent=T[lang].copied;setTimeout(()=>$("b_share").textContent=T[lang].share,1500)})}};
+function drop(){if(state==="play"&&falling&&!falling.dropped){falling.dropped=true;falling.vy=0}}
+cv.addEventListener("pointerdown",e=>{e.preventDefault();drop()});
+addEventListener("keydown",e=>{if(e.code==="Space"||e.code==="ArrowDown"){e.preventDefault();drop()}});
+
+// physics check: returns {ok,risk}
+function evaluate(list){
+ let worst=0;
+ for(let k=0;k<list.length;k++){
+  let M=0,X=0;for(let i=k;i<list.length;i++){M+=list[i].m;X+=list[i].m*list[i].x}
+  const com=X/M;let mid,half;
+  if(k===0){mid=0;half=RACKW/2}else{mid=list[k-1].x;half=list[k-1].w/2}
+  const r=Math.abs(com-mid)/half;if(r>worst)worst=r;
+ }
+ return {ok:worst<=1,risk:worst};
+}
+function overlapWith(x,w){let lo,hi;if(!stack.length){lo=-RACKW/2;hi=RACKW/2}else{const p=stack[stack.length-1];lo=p.x-p.w/2;hi=p.x+p.w/2}return Math.min(hi,x+w/2)-Math.max(lo,x-w/2)}
+function land(){
+ const f=falling,s=f.s;const ov=overlapWith(f.x,s.w);
+ const prevX=stack.length?stack[stack.length-1].x:0;
+ if(ov<=4){beginCollapse(f);return}
+ const item={x:f.x,w:s.w,h:s.h,m:s.m,s:s};
+ const test=stack.concat([item]);const ev=evaluate(test);
+ stack.push(item);falling=null;
+ if(!ev.ok){beginCollapse(null);return}
+ risk=ev.risk;const perfect=Math.abs(f.x-prevX)<5;
+ score+=perfect?2:1;count++;
+ if(perfect)pops.push({txt:T[lang].perfect,x:f.x,y:stackH(),t:0});
+ if(score>best){best=score;try{localStorage.setItem(bestKey(),String(best))}catch(e){}}
+ spawn();
+}
+function beginCollapse(extra){
+ state="collapse";collapseT=0;parts=[];let y=0;let M=0,X=0;for(const s of stack){M+=s.m;X+=s.m*s.x}const com=M?X/M:0;
+ for(const s of stack){parts.push({x:s.x,y:y,w:s.w,h:s.h,s:s.s,vx:(Math.random()-.5)*220+(s.x-com)*2.5,vy:180+Math.random()*260,r:0,vr:(Math.random()-.5)*6});y+=s.h}
+ if(extra){parts.push({x:extra.x,y:stackH(),w:extra.s.w,h:extra.s.h,s:extra.s,vx:(extra.x>0?1:-1)*140,vy:120,r:0,vr:(extra.x>0?1:-1)*3})}
+ falling=null;stack=[];
+}
+function finish(){
+ state="over";$("o_score").textContent=score;
+ $("o_detail").textContent=count+" "+T[lang].items+"  ·  "+T[lang].best+": "+best;
+ $("t_over").textContent=T[lang].over;$("over").classList.remove("hide");
+}
+function update(dt){
+ t+=dt;scroll+=dt*(state==="play"?170:60);
+ const h=stackH();const target=Math.min(1,330/(h+70+(spec?spec.h:80)));scale+=(target-scale)*Math.min(1,dt*5);
+ if(state==="play"&&falling){
+  if(!falling.dropped){phase+=dt*(1.5+Math.min(score,60)*.045);falling.x=105*Math.sin(phase);falling.y=h+70}
+  else{falling.vy+=1900*dt;falling.y-=falling.vy*dt;if(falling.y<=h){falling.y=h;land()}}
+ }
+ const amp=stack.length?Math.min(1,risk)*.13+.01:0;sway=amp*Math.sin(t*5.2);
+ if(state==="collapse"){collapseT+=dt;for(const p of parts){p.vy-=1500*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.vr*dt}if(collapseT>1.1)finish()}
+ for(const p of pops){p.t+=dt}pops=pops.filter(p=>p.t<.9);
+}
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function drawItem(x,base,w,h,s,rot){
+ ctx.save();ctx.translate(x,-(base+h/2));if(rot)ctx.rotate(rot);
+ ctx.fillStyle=s.c;ctx.strokeStyle="rgba(0,0,0,.35)";ctx.lineWidth=2;roundRect(-w/2,-h/2,w,h,6);ctx.fill();ctx.stroke();
+ ctx.font=Math.floor(Math.min(w,h)*.6)+"px 'Segoe UI Emoji','Apple Color Emoji',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(s.e,0,1);
+ ctx.restore();
+}
+function drawBg(){
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#7ec8f0");g.addColorStop(.7,"#fdebc8");g.addColorStop(1,"#fdebc8");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle="rgba(120,140,170,.35)";for(let i=0;i<8;i++){const bw=60,bx=((i*80-scroll*.15)%(W+120)+W+120)%(W+120)-60;const bh=90+(i*37%70);ctx.fillRect(bx,560-bh,bw,bh)}
+ ctx.fillStyle="#3b3f4a";ctx.fillRect(0,556,W,H-556);
+ ctx.fillStyle="#f5f5f5";for(let x=-((scroll%60)+60);x<W;x+=60)ctx.fillRect(x,600,30,5);
+}
+function drawBike(){
+ const cx=W/2-8;
+ const wheel=(x)=>{ctx.fillStyle="#222";ctx.beginPath();ctx.arc(x,534,22,0,7);ctx.fill();ctx.strokeStyle="#bbb";ctx.lineWidth=2;ctx.beginPath();const a=scroll*.1;ctx.moveTo(x+Math.cos(a)*18,534+Math.sin(a)*18);ctx.lineTo(x-Math.cos(a)*18,534-Math.sin(a)*18);ctx.stroke()};
+ wheel(cx-48);wheel(cx+56);
+ ctx.fillStyle="#d32f2f";ctx.beginPath();ctx.moveTo(cx-58,500);ctx.lineTo(cx+50,500);ctx.lineTo(cx+62,528);ctx.lineTo(cx-48,528);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#455a64";ctx.fillRect(cx-RACKW/2,RACK,RACKW,8);ctx.fillRect(cx-4,RACK+8,8,28);
+ ctx.fillStyle="#263238";ctx.fillRect(cx+54,478,5,34);ctx.fillRect(cx+48,474,22,5);
+ ctx.fillStyle="#ffcc80";ctx.beginPath();ctx.arc(cx+42,452,9,0,7);ctx.fill();ctx.fillStyle="#1976d2";ctx.fillRect(cx+33,462,18,30);
+}
+function render(){
+ drawBg();drawBike();
+ const cx=W/2-8;
+ ctx.save();ctx.translate(cx,RACK);ctx.scale(scale,scale);
+ if(state==="play"||state==="over"||state==="menu"){
+  ctx.save();ctx.rotate(sway);let base=0;for(const s of stack){drawItem(s.x,base,s.w,s.h,s.s,0);base+=s.h}ctx.restore();
+ }
+ if(falling){ctx.strokeStyle="rgba(0,0,0,.4)";ctx.lineWidth=2;if(!falling.dropped){ctx.beginPath();ctx.moveTo(falling.x,-(falling.y+falling.s.h)-600);ctx.lineTo(falling.x,-(falling.y+falling.s.h));ctx.stroke()}drawItem(falling.x,falling.y,falling.s.w,falling.s.h,falling.s,0)}
+ for(const p of parts)drawItem(p.x,p.y,p.w,p.h,p.s,p.r);
+ for(const p of pops){ctx.globalAlpha=1-p.t/.9;ctx.fillStyle="#fff";ctx.strokeStyle="#e65100";ctx.lineWidth=4;ctx.font="bold 22px system-ui";ctx.textAlign="center";const yy=-(p.y+30+p.t*40);ctx.strokeText(p.txt,p.x,yy);ctx.fillText(p.txt,p.x,yy);ctx.globalAlpha=1}
+ ctx.restore();
+ ctx.fillStyle="#fff";ctx.strokeStyle="rgba(0,0,0,.55)";ctx.lineWidth=5;ctx.textAlign="center";ctx.font="bold 44px system-ui";ctx.strokeText(score,W/2,60);ctx.fillText(score,W/2,60);
+ ctx.font="bold 14px system-ui";ctx.textAlign="left";ctx.lineWidth=3;const b=T[lang].best+": "+best;ctx.strokeText(b,12,24);ctx.fillText(b,12,24);
+ ctx.textAlign="right";const lab=mode==="daily"?dayLabel():"∞";ctx.strokeText(lab,W-12,24);ctx.fillText(lab,W-12,24);
+ if(spec&&state==="play"){ctx.textAlign="center";ctx.font="13px system-ui";const nx=T[lang].next+": "+spec.e+" "+spec[lang];ctx.strokeText(nx,W/2,84);ctx.fillText(nx,W/2,84)}
+}
+function frame(ts){const dt=Math.min(.033,(ts-lastTs)/1000||0);lastTs=ts;update(dt);render();requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+window.__game={start,drop,evaluate,get state(){return state},get score(){return score},get stack(){return stack},get fx(){return falling&&!falling.dropped?falling.x:null}};
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bốc quẻ đầu năm Đinh Mùi 2027 | Quẻ vui, chia sẻ cho bạn bè</title>
+<meta name="description" content="Nhập tên để bốc quẻ đầu năm Đinh Mùi 2027: tài lộc, tình duyên, sức khoẻ, công việc, màu và số may mắn. Một tên ra một quẻ, lưu thành ảnh để khoe bạn bè. Chỉ để giải trí.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#8b0000;background:radial-gradient(circle at top,#c62828,#7f0000);color:#fff;display:flex;justify-content:center}
+main{width:100%;max-width:460px;padding:24px 18px 40px;text-align:center}
+h1{font-size:30px;margin:8px 0 4px;color:#ffd54f}
+p.sub{margin:0 0 18px;opacity:.9}
+.box{background:rgba(255,255,255,.1);border-radius:16px;padding:16px;margin-bottom:14px}
+input{width:100%;font:inherit;padding:12px;border-radius:10px;border:0;margin:6px 0;color:#222}
+button{font:inherit;font-weight:800;border:0;border-radius:999px;padding:13px 22px;background:#ffd54f;color:#7f0000;cursor:pointer;width:100%;margin-top:6px}
+button.alt{background:rgba(255,255,255,.18);color:#fff}
+#res{display:none}
+.star{letter-spacing:2px;color:#ffd54f}
+.row{display:flex;justify-content:space-between;text-align:left;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.25);gap:10px}
+.row b{min-width:92px}
+.note{font-size:12px;opacity:.7;margin-top:14px}
+.quote{font-size:19px;line-height:1.4;font-weight:700;color:#ffd54f;margin:8px 0}
+.vo{background:#ffd54f;color:#7f0000;border-radius:12px;padding:12px;font-weight:700;margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+ <div style="font-size:46px">🧧</div>
+ <h1>Bốc quẻ đầu năm 2027</h1>
+ <p class="sub">Năm Đinh Mùi · một cái tên, một quẻ</p>
+ <div class="box">
+  <input id="name" placeholder="Tên của bạn (hoặc biệt danh)" maxlength="30" autocomplete="off">
+  <input id="yob" placeholder="Năm sinh (không bắt buộc)" inputmode="numeric" maxlength="4">
+  <button id="go">Bốc quẻ</button>
+ </div>
+ <div id="res">
+  <div class="box">
+   <div id="who" style="opacity:.85"></div>
+   <div class="quote" id="quote"></div>
+   <div id="rows"></div>
+   <div class="vo" id="vo"></div>
+  </div>
+  <button id="save">Lưu thành ảnh để khoe bạn bè</button>
+  <button class="alt" id="share">Chia sẻ</button>
+  <button class="alt" id="again">Bốc cho người khác</button>
+ </div>
+ <p class="note">Chỉ để giải trí, không phải dự đoán thật. Cùng một tên và năm sinh luôn ra cùng một quẻ.</p>
+</main>
+<script>
+(function(){
+"use strict";
+const QUOTES=["Năm mới đến, việc khó cũng hoá việc quen.","Chậm mà chắc, đến Tết sau vẫn còn lì xì.","Lộc đến từ những việc nhỏ làm đều mỗi ngày.","Đi chậm một chút để thấy đường, rồi sẽ tới.","Năm nay thử cái mình vẫn định thử mãi.","Người tử tế gặp việc tốt, chỉ là hơi muộn.","Cứ vui trước, tiền tới sau.","Tránh việc vô ích, giữ sức cho việc xứng đáng.","Năm nay hợp làm ít, làm kỹ, làm đến nơi.","Có bạn tốt bên cạnh là lộc lớn nhất.","Mở cửa đón khách lạ, có khi là quý nhân.","Bình tĩnh trước, hành động sau, lì xì tự tới."];
+const TAI=["Tiền vào đều tay, nhớ để dành một phần.","Có khoản bất ngờ nhỏ, đừng tiêu hết ngay.","Hợp bán hơn mua. Đồ cũ còn dùng được thì cứ bán.","Có lộc từ người quen. Nhớ trả ơn.","Chi tiêu ổn, tránh vay mượn đầu năm.","Có việc phụ mang lại thu nhập. Hãy thử.","Giữ ví cẩn thận, nhất là dịp sale.","Lì xì nhận nhiều hơn phát. Vui rồi đó."];
+const TINH=["Gặp người hợp tính ở nơi quen thuộc.","Độc thân vui vẻ cũng là một loại may mắn.","Nói thẳng một chút sẽ đỡ hiểu lầm.","Có người nhớ bạn lâu rồi, nhắn trước đi.","Nên dành thời gian cho gia đình hơn.","Đi chơi chung sẽ gần nhau hơn ngồi nhắn tin.","Chuyện cũ đã cũ, đừng khơi lại.","Một lời xin lỗi đúng lúc gỡ được cả mớ rối."];
+const SK=["Ngủ đủ là bí quyết số một.","Nên đi bộ mỗi ngày, mười lăm phút cũng được.","Bớt trà sữa, thêm nước lọc.","Cẩn thận đau lưng vì ngồi lâu.","Khoẻ ổn, chỉ cần bớt thức khuya.","Tập thể dục đều hơn đầu năm, đừng dồn cuối năm.","Ăn sáng đầy đủ, người sẽ khác.","Đầu óc cần nghỉ ngơi nhiều hơn bạn tưởng."];
+const CV=["Có cơ hội thăng tiến, chuẩn bị sẵn tâm thế.","Dự án dở dang sẽ xong nếu chốt hạn sớm.","Nên học thêm một kỹ năng mới.","Đồng nghiệp là quý nhân, đối xử tốt vào.","Hợp đổi môi trường nếu thấy bí.","Việc lặp lại nhiều, hãy tìm cách tự động hoá.","Có người nhờ giúp, nhận việc vừa sức thôi.","Bạn làm tốt hơn bạn nghĩ. Hãy đòi đúng giá."];
+const COLORS=[["Đỏ son","#C8281E"],["Vàng nghệ","#E5A100"],["Xanh ngọc","#17A398"],["Hồng đào","#F4A6A0"],["Xanh than","#14213D"],["Cam sen","#F28C28"],["Tím hoa cà","#A98BD6"],["Xanh lá","#2E9E4F"]];
+const VO=["Năm nay bạn sẽ tìm thấy chiếc tất mất tích từ năm 2024.","Điều may mắn nhất: đến đúng lúc cơm sắp chín.","Cảnh báo: có khả năng nhận lì xì bằng mật mã chuyển khoản.","Bạn sẽ gặp một con mèo nhìn bạn rất lâu. Đó là điềm lành.","Năm nay đèn giao thông sẽ xanh đúng lúc bạn tới.","Bạn sẽ hứa tập thể dục từ thứ Hai. Lần này thứ Hai là thật.","Wifi nhà bạn sẽ ổn định ít nhất ba ngày liền.","Có người sẽ hỏi bạn bao giờ cưới. Hãy cười và gắp thêm bánh chưng.","Pin điện thoại sẽ còn 1% đúng lúc bạn chụp được tấm ảnh đẹp nhất.","Bạn sẽ mua cái ốp lưng đẹp rồi đổi điện thoại.","Mưa sẽ rơi đúng lúc bạn vừa phơi đồ. Không ai thoát.","Ví bạn mỏng đi, nhưng bụng bạn dày lên. Vẫn là hạnh phúc."];
+function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){let a=seed;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function norm(s){return s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/đ/g,"d").replace(/\s+/g," ").trim()}
+function draw(name,yob){
+ const r=rng(hash(norm(name)+"|"+(yob||"")+"|2027"));
+ const pick=a=>a[Math.floor(r()*a.length)];
+ const star=()=>1+Math.floor(r()*5);
+ return {name,yob,quote:pick(QUOTES),tai:{s:star(),t:pick(TAI)},tinh:{s:star(),t:pick(TINH)},sk:{s:star(),t:pick(SK)},cv:{s:star(),t:pick(CV)},color:pick(COLORS),num:1+Math.floor(r()*99),vo:pick(VO)};
+}
+const stars=n=>"★".repeat(n)+"☆".repeat(5-n);
+let cur=null;
+const $=id=>document.getElementById(id);
+function show(q){
+ cur=q;$("who").textContent="Quẻ của "+q.name+(q.yob?" ("+q.yob+")":"");$("quote").textContent="“"+q.quote+"”";
+ const rows=[["Tài lộc",q.tai],["Tình duyên",q.tinh],["Sức khoẻ",q.sk],["Công việc",q.cv]];
+ $("rows").innerHTML=rows.map(x=>'<div class="row"><b>'+x[0]+'<br><span class="star">'+stars(x[1].s)+'</span></b><span>'+x[1].t+'</span></div>').join("")+
+  '<div class="row"><b>Màu may mắn</b><span><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:'+q.color[1]+';vertical-align:middle;margin-right:6px"></span>'+q.color[0]+'</span></div><div class="row"><b>Số may mắn</b><span>'+q.num+'</span></div>';
+ $("vo").textContent="🎲 "+q.vo;$("res").style.display="block";$("res").scrollIntoView({behavior:"smooth"});
+}
+$("go").onclick=()=>{const n=$("name").value.trim();if(!n){$("name").focus();return}const y=$("yob").value.replace(/\D/g,"");show(draw(n,y))};
+$("name").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
+$("again").onclick=()=>{$("name").value="";$("yob").value="";$("res").style.display="none";window.scrollTo({top:0,behavior:"smooth"});$("name").focus()};
+function wrap(c,text,x,y,maxW,lh){const w=text.split(" ");let line="";for(const word of w){const test=line?line+" "+word:word;if(c.measureText(test).width>maxW&&line){c.fillText(line,x,y);line=word;y+=lh}else line=test}c.fillText(line,x,y);return y+lh}
+function card(q){
+ const cv=document.createElement("canvas");cv.width=1080;cv.height=1350;const c=cv.getContext("2d");
+ const g=c.createLinearGradient(0,0,0,1350);g.addColorStop(0,"#c62828");g.addColorStop(1,"#7f0000");c.fillStyle=g;c.fillRect(0,0,1080,1350);
+ c.textAlign="center";c.fillStyle="#ffd54f";c.font="bold 64px system-ui,sans-serif";c.fillText("QUẺ ĐẦU NĂM ĐINH MÙI 2027",540,120);
+ c.fillStyle="#fff";c.font="46px system-ui,sans-serif";c.fillText(q.name+(q.yob?" ("+q.yob+")":""),540,200);
+ c.fillStyle="#ffd54f";c.font="bold 44px system-ui,sans-serif";let y=wrap(c,"“"+q.quote+"”",540,300,900,60);
+ y+=20;const rows=[["Tài lộc",q.tai],["Tình duyên",q.tinh],["Sức khoẻ",q.sk],["Công việc",q.cv]];
+ for(const x of rows){c.textAlign="left";c.fillStyle="#fff";c.font="bold 38px system-ui,sans-serif";c.fillText(x[0],80,y);c.fillStyle="#ffd54f";c.fillText(stars(x[1].s),330,y);c.fillStyle="#fff";c.font="32px system-ui,sans-serif";y=wrap(c,x[1].t,80,y+48,920,42)+26}
+ c.fillStyle=q.color[1];c.beginPath();c.arc(100,y+10,22,0,7);c.fill();c.fillStyle="#fff";c.font="bold 36px system-ui,sans-serif";c.fillText("Màu may mắn: "+q.color[0]+"   ·   Số may mắn: "+q.num,140,y+24);y+=90;
+ c.fillStyle="#ffd54f";c.fillRect(60,y,960,170);c.fillStyle="#7f0000";c.font="bold 34px system-ui,sans-serif";wrap(c,"🎲 "+q.vo,90,y+62,900,46);
+ c.textAlign="center";c.fillStyle="rgba(255,255,255,.7)";c.font="28px system-ui,sans-serif";c.fillText("Chỉ để giải trí · Bạn bốc thử xem quẻ của mình",540,1300);
+ return cv;
+}
+$("save").onclick=()=>{if(!cur)return;const a=document.createElement("a");a.download="que-dau-nam-2027.png";a.href=card(cur).toDataURL("image/png");a.click()};
+$("share").onclick=()=>{if(!cur)return;const t="🧧 Quẻ đầu năm 2027 của "+cur.name+": “"+cur.quote+"” Bốc thử xem quẻ của bạn: "+location.href;if(navigator.share)navigator.share({text:t}).catch(()=>{});else if(navigator.clipboard){navigator.clipboard.writeText(t);$("share").textContent="Đã chép!";setTimeout(()=>$("share").textContent="Chia sẻ",1500)}};
+window.__que={draw,norm};
+})();
+</script>
+</body>
+</html>
