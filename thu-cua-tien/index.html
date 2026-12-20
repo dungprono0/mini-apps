@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thư của đồng tiền đi lạc: đòi nợ khéo mà không mất bạn</title>
+<meta name="description" content="Ngại đòi nợ bạn bè? Để chính đồng tiền viết thư xin về nhà. Tạo bưu thiếp hài hước, miễn phí, không lưu dữ liệu.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3e9d7;color:#3b2a1e;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:auto;padding:24px 16px 48px;display:grid;gap:24px}
+header{grid-column:1/-1}
+h1{margin:0 0 6px;font-size:clamp(26px,5vw,40px);line-height:1.15}
+header p{margin:0;max-width:60ch}
+#lang{float:right;background:none;border:0;color:#9b2c1f;font:inherit;text-decoration:underline;cursor:pointer;padding:8px}
+form{display:grid;gap:12px;align-content:start}
+label{display:grid;gap:4px;font-weight:600;font-size:14px}
+input,select{font:inherit;padding:10px 12px;border:1px solid #b9a383;border-radius:8px;background:#fffdf8;color:inherit;width:100%}
+.act{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button.b{font:inherit;font-weight:700;padding:12px;border-radius:8px;border:1px solid #9b2c1f;background:#fffdf8;color:#9b2c1f;cursor:pointer}
+button.p{background:#9b2c1f;color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2f6f8f;outline-offset:2px}
+canvas{width:100%;height:auto;display:block;box-shadow:0 8px 28px rgba(60,40,20,.22)}
+small{color:#6b5642}
+@media(min-width:760px){main{grid-template-columns:320px 1fr}}
+</style>
+</head>
+<body>
+<main>
+<header><button id="lang" type="button">English</button><h1 data-t="h"></h1><p data-t="sub"></p></header>
+<form onsubmit="return false">
+<label><span data-t="amt"></span><input id="amt" maxlength="18"></label>
+<label><span data-t="who"></span><input id="who" maxlength="24"></label>
+<label><span data-t="me"></span><input id="me" maxlength="24"></label>
+<label><span data-t="days"></span><input id="days" type="number" min="1" max="9999"></label>
+<label><span data-t="tone"></span><select id="tone"></select></label>
+<label><span data-t="way"></span><input id="way" maxlength="46"></label>
+<button class="b" id="again" type="button" data-t="again"></button>
+<div class="act"><button class="b p" id="png" type="button" data-t="png"></button><button class="b" id="copy" type="button" data-t="copy"></button></div>
+<small data-t="priv"></small>
+</form>
+<canvas id="c" width="1080" height="1350" role="img"></canvas>
+</main>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+// {a} amount, {w} borrower, {m} lender, {d} days
+const L={
+vi:{h:"Thư của đồng tiền đi lạc",sub:"Ngại đòi nợ bạn bè? Đừng đòi. Để chính đồng tiền viết thư xin về nhà, còn bạn chỉ là người chuyển thư.",
+ amt:"Số tiền đang đi vắng",who:"Đang ở nhà ai (người vay)",me:"Chủ cũ (bạn)",days:"Đã đi bao nhiêu ngày",tone:"Tâm trạng của đồng tiền",way:"Đường về nhà (tuỳ chọn, ví dụ số tài khoản)",again:"Viết lại lá khác",png:"Tải ảnh",copy:"Chép lời",copied:"Đã chép",priv:"Mọi thứ chạy trên máy bạn, không gửi hay lưu ở đâu.",
+ def:["500k","Tuấn","Minh","47"],post:"BƯU THIẾP",to:"Gửi:",from:"Ký tên",day:"Ngày xa nhà thứ {d}",stamp:"XIN VỀ",home:"Đường về nhà:",
+ tones:{sad:"Nhớ nhà",holiday:"Đang đi nghỉ mát",drama:"Phim tình cảm",office:"Công văn",kid:"Trẻ con gửi nhà trẻ"},
+ hi:{sad:["{m} ơi,","Chủ cũ thương nhớ,"],holiday:["Chào {m} từ nhà {w}!"],drama:["{m}, anh còn nhớ em không?","Gửi người từng giữ em trong ví,"],office:["Kính gửi: {m}"],kid:["{m} ơi đón con!"]},
+ a:{sad:["Con là {a} của {m} đây. Con ở nhà {w} được {d} ngày rồi.","Hôm nay là ngày thứ {d} con, {a}, ngủ nhờ nhà {w}."],
+  holiday:["{a} đang nghỉ dưỡng tại nhà {w}, ngày thứ {d}. Lúc đặt phòng nghe nói chỉ ở vài hôm."],
+  drama:["{d} ngày trước, {m} trao em cho {w} và nói: \"Khi nào có thì trả\". Em là {a}, và em vẫn tin câu đó."],
+  office:["Tôi, {a}, được cử đi công tác tại đơn vị {w}. Đến nay đã {d} ngày, chưa nhận được quyết định triệu hồi."],
+  kid:["Con là {a} nè. {m} gửi con ở nhà {w} {d} ngày rồi. Các bạn khác được đón về hết rồi."]},
+ b:{sad:["{w} tốt lắm, chỉ là lần nào nhắc tới con thì cũng đổi chủ đề.","Con nghe thấy tiếng ting ting mỗi ngày, mà không lần nào là gọi con về.","Đêm đêm con nhìn ra ngoài ví, nhớ mấy tờ bạn cũ."],
+  holiday:["Phòng đẹp, {w} hiếu khách, đến mức không cho ai trả phòng.","Con thấy {w} uống trà sữa mỗi chiều. Con không nói gì. Con chỉ nhìn."],
+  drama:["Người ta đăng ảnh du lịch, còn em nằm im, không biết mình có trong tấm ảnh đó không.","{w} bảo \"mai nhé\". Em đã sống qua rất nhiều cái ngày mai."],
+  office:["Trong thời gian công tác, đơn vị chủ quản {w} nhiều lần xác nhận \"tuần sau\" nhưng chưa kèm số tuần cụ thể.","Đề nghị {w} tạo điều kiện để tôi hoàn thành nhiệm vụ và trở về đơn vị cũ."],
+  kid:["{w} cho con ăn ngoan, nhưng con muốn về ngủ ví của con.","Con vẽ tranh nhà mình, có {m}, có con, có cả ví."]},
+ c:{sad:["{w} ơi, cho con về nhé. Con không giận đâu.","Nếu {w} đọc được thư này, chở con về giúp con."],
+  holiday:["Giờ con muốn trả phòng. {w} ơi, làm thủ tục giúp con nhé!"],
+  drama:["{w}, nếu còn thương, hãy buông tay em ra. Một cú chuyển khoản là đủ."],
+  office:["Kính mong {w} xem xét, giải quyết trong thời gian sớm nhất. Trân trọng."],
+  kid:["{w} ơi, chiều nay chở con về nha. Con hứa ngoan."]}},
+en:{h:"Letters from your missing money",sub:"Too awkward to ask a friend to pay you back? Don't. Let the money write home itself. You are only the mail carrier.",
+ amt:"Amount that left home",who:"Staying with (borrower)",me:"Original owner (you)",days:"Days away",tone:"The money's mood",way:"Way home (optional, e.g. payment handle)",again:"Write another",png:"Download image",copy:"Copy text",copied:"Copied",priv:"Everything runs on your device. Nothing is sent or stored.",
+ def:["$40","Alex","Sam","47"],post:"POSTCARD",to:"To:",from:"Signed",day:"Day {d} away from home",stamp:"SEND ME HOME",home:"Way home:",
+ tones:{sad:"Homesick",holiday:"On vacation",drama:"Romantic drama",office:"Corporate memo",kid:"Left at daycare"},
+ hi:{sad:["Dear {m},","My beloved former owner,"],holiday:["Greetings from {w}'s place!"],drama:["{m}, do you still think of me?","To the one who kept me in their wallet,"],office:["Dear {m},"],kid:["{m}, come get me!"]},
+ a:{sad:["It's me, your {a}. I've been at {w}'s place for {d} days.","This is day {d} of me, {a}, sleeping on {w}'s couch."],
+  holiday:["This is {a}, on day {d} of my stay with {w}. The booking said one weekend."],
+  drama:["{d} days ago you handed me to {w}, who whispered \"I'll get you back\". I am {a}, and I still believe it."],
+  office:["I, {a}, was seconded to {w} {d} days ago. To date, I have received no return ticket."],
+  kid:["It's {a}! You left me with {w} {d} days ago. All the other money got picked up already."]},
+ b:{sad:["{w} is lovely, but changes the subject whenever I come up.","I hear payment sounds every day. None of them are for me.","At night I look out of the wallet and think of the old coins."],
+  holiday:["Great room. The host is so friendly that nobody is allowed to check out.","{w} buys iced coffee every afternoon. I say nothing. I just watch."],
+  drama:["{w} posts travel photos. I lie awake wondering if I am in them.","{w} says \"tomorrow\". I have lived through so many tomorrows."],
+  office:["{w} has confirmed \"next week\" several times, without specifying which week.","I kindly ask {w} to let me complete this assignment and return to my home office."],
+  kid:["{w} is nice but I want to sleep in my own wallet.","I drew our family. It's you, me, and the wallet."]},
+ c:{sad:["{w}, please let me go home. I'm not even mad.","{w}, if you are reading this, please drive me back."],
+  holiday:["I would like to check out now. {w}, could you help with my bags?"],
+  drama:["{w}, if you ever cared, let me go. One transfer is all it takes."],
+  office:["I trust {w} will action this at the earliest convenience. Kind regards."],
+  kid:["{w}, can you take me home today? I promise to be good."]}}};
+let lang="vi",seed=0,edited=false,out="";
+const F=["amt","who","me","days"];
+// each "write another" click walks through every combination before repeating
+const pick=(a,div)=>a[Math.floor(seed/div)%a.length];
+function fill(s){const v={a:$("amt").value.trim()||"?",w:$("who").value.trim()||"?",m:$("me").value.trim()||"?",d:$("days").value||"?"};return s.replace(/\{([awmd])\}/g,(_,k)=>v[k])}
+function apply(){const t=L[lang];document.documentElement.lang=lang;document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t[e.dataset.t]);$("lang").textContent=lang==="vi"?"English":"Tiếng Việt";
+ const cur=$("tone").value||"sad";$("tone").innerHTML="";for(const k in t.tones){const o=document.createElement("option");o.value=k;o.textContent=t.tones[k];$("tone").append(o)}$("tone").value=cur;
+ if(!edited)F.forEach((f,i)=>$(f).value=t.def[i]);draw()}
+const c=$("c"),x=c.getContext("2d"),SER="'Times New Roman',Times,'Noto Serif',serif";
+function lines(s,max){const r=[];let l="";for(const w of s.split(" ")){const n=l?l+" "+w:w;if(x.measureText(n).width>max&&l){r.push(l);l=w}else l=n}r.push(l);return r}
+function fitted(s,px,max,style){let z=px;do{x.font=style+" "+z+"px "+SER}while(x.measureText(s).width>max&&--z>18)}
+function draw(){
+ const t=L[lang],k=$("tone").value,nb=t.b[k].length,na=t.a[k].length,nc=t.c[k].length,P=[pick(t.hi[k],nb*na*nc),pick(t.a[k],nb),pick(t.b[k],1),pick(t.c[k],nb*na)].map(fill),amt=fill("{a}"),way=$("way").value.trim();
+ out=P.join("\n\n")+"\n\n"+amt+(way?"\n"+t.home+" "+way:"");
+ x.textBaseline="alphabetic";x.textAlign="left";
+ x.fillStyle="#fffaf0";x.fillRect(0,0,1080,1350);
+ x.lineWidth=26;for(let i=-1;i<60;i++){x.strokeStyle=i%2?"#9b2c1f":"#2f6f8f";x.beginPath();x.moveTo(i*50,-5);x.lineTo(i*50-26,30);x.stroke();x.beginPath();x.moveTo(i*50,1320);x.lineTo(i*50-26,1355);x.stroke()}
+ x.fillStyle="#9b2c1f";x.font="bold 54px "+SER;x.fillText(t.post,80,130);
+ x.fillStyle="#6b5642";x.font="italic 32px "+SER;x.fillText(t.day.replace("{d}",fill("{d}")),80,180);
+ // stamp: the money itself, a little sad
+ x.save();x.translate(860,160);x.rotate(.05);x.fillStyle="#fff";x.fillRect(-130,-95,260,210);x.strokeStyle="#b9a383";x.lineWidth=3;x.setLineDash([9,7]);x.strokeRect(-130,-95,260,210);x.setLineDash([]);
+ x.fillStyle="#5f9c6b";x.fillRect(-108,-62,216,124);x.strokeStyle="#2e6040";x.lineWidth=5;x.strokeRect(-98,-52,196,104);
+ x.fillStyle="#1f3d2a";for(const s of [-1,1]){x.beginPath();x.arc(s*30,-12,8,0,7);x.fill()}x.beginPath();x.arc(0,36,20,3.6,5.8);x.stroke();x.fillStyle="#9fd8ef";x.beginPath();x.ellipse(36,12,6,12,0,0,7);x.fill();
+ x.textAlign="center";x.fillStyle="#3b2a1e";fitted(amt,32,220,"bold");x.fillText(amt,0,100);x.restore();
+ x.strokeStyle="#d9c8aa";x.lineWidth=2;x.beginPath();x.moveTo(80,310);x.lineTo(1000,310);x.stroke();
+ let size=60,all;const body=way?730:800;
+ for(;;){x.font="italic "+size+"px "+SER;all=P.map(s=>lines(s,920));const h=all.reduce((a,l)=>a+l.length*size*1.4+size*.6,0);if(h<=body||size<=24)break;size--}
+ let y=310+size*1.6;x.fillStyle="#3b2a1e";for(const ls of all){for(const l of ls){x.fillText(l,80,y);y+=size*1.4}y+=size*.6}
+ x.fillStyle="#6b5642";x.font="28px "+SER;x.fillText(t.from,80,1175);x.fillStyle="#9b2c1f";fitted(amt,64,520,"italic bold");x.fillText(amt,80,1238);
+ if(way){x.fillStyle="#3b2a1e";const s=t.home+" "+way;fitted(s,30,920,"bold");x.fillText(s,80,1292)}
+ x.save();x.translate(820,1185);x.rotate(-.14);x.strokeStyle=x.fillStyle="rgba(155,44,31,.8)";x.lineWidth=6;x.strokeRect(-170,-52,340,104);x.textAlign="center";fitted(t.stamp,44,300,"bold");x.fillText(t.stamp,0,15);x.restore();
+ c.setAttribute("aria-label",out)}
+F.concat("way").forEach(f=>$(f).addEventListener("input",()=>{edited=true;draw()}));
+$("tone").onchange=draw;$("again").onclick=()=>{seed++;draw()};
+$("lang").onclick=()=>{lang=lang==="vi"?"en":"vi";apply()};
+$("png").onclick=()=>c.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=lang==="vi"?"thu-cua-tien.png":"letter-from-money.png";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)});
+$("copy").onclick=()=>navigator.clipboard.writeText(out).then(()=>{$("copy").textContent=L[lang].copied;setTimeout(()=>$("copy").textContent=L[lang].copy,1500)}).catch(()=>{});
+if(!(navigator.language||"vi").startsWith("vi"))lang="en";
+apply();
+window.__m={L,get out(){return out},setSeed(s){seed=s;draw()}};
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Too Early to Wave</title>
+<meta name="description" content="Someone you know is walking down a very long hallway. When do you say hi? A timing game about social awkwardness.">
+<style>
+html,body{margin:0;height:100%;background:#343a40;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative}
+canvas{display:block;touch-action:none}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8em;background:rgba(20,14,24,.82);color:#fff;text-align:center;padding:1.4em;box-sizing:border-box}
+.ov.hide{display:none}
+h1{margin:0;font-size:2em;line-height:1.1}
+p{margin:0;font-size:.95em;line-height:1.45;white-space:pre-line}
+button{font:inherit;font-weight:700;border:0;border-radius:99em;padding:.7em 1.4em;background:#ffc93c;color:#2a1a10;cursor:pointer;min-width:12em}
+button.alt{background:#4a3f5c;color:#fff}
+.big{font-size:3.2em;font-weight:800;line-height:1}
+.row{display:flex;gap:.5em}.row button{min-width:0;font-size:.8em}
+#mute{position:absolute;right:8px;top:8px;z-index:5;min-width:0;width:38px;height:38px;padding:0;font-size:18px;background:rgba(0,0,0,.45);color:#fff}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+<canvas id="c"></canvas>
+<button id="mute" aria-label="Sound on/off">🔊</button>
+<div class="ov" id="menu"><h1 id="m_title"></h1><p id="m_how"></p><button id="b_start"></button>
+<div class="row"><button class="alt" id="l_en">English</button><button class="alt" id="l_vi">Tiếng Việt</button></div></div>
+<div class="ov hide" id="over"><h1 id="o_head"></h1><div class="big" id="o_score"></div><p id="o_detail"></p><button id="b_again"></button><button id="b_share" class="alt"></button></div>
+</div></div>
+<script>
+(function(){
+"use strict";
+const KEY="chao",W=360,H=640,$=id=>document.getElementById(id);
+const load=(k,d)=>{try{const v=localStorage.getItem(KEY+k);return v===null?d:v}catch(e){return d}},save=(k,v)=>{try{localStorage.setItem(KEY+k,v)}catch(e){}};
+// ---- canvas ----
+const cv=$("c"),ctx=cv.getContext("2d"),dpr=Math.min(3,Math.max(2,window.devicePixelRatio||1));
+cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
+function fit(){const s=Math.min(innerWidth/W,innerHeight/H),st=$("stage").style;st.width=cv.style.width=W*s+"px";st.height=cv.style.height=H*s+"px";st.fontSize=16*s+"px"}
+addEventListener("resize",fit);fit();
+function rr(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}
+function circ(x,y,r,f){ctx.fillStyle=f;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
+function wrap(txt,max){const out=[];let l="";for(const w of txt.split(" ")){const n=l?l+" "+w:w;if(ctx.measureText(n).width>max&&l){out.push(l);l=w}else l=n}out.push(l);return out}
+function text(txt,x,y,size,color,opt){opt=opt||{};ctx.font=(opt.w||700)+" "+size+"px system-ui,'Segoe UI',sans-serif";ctx.textAlign=opt.a||"center";ctx.textBaseline="middle";const ls=opt.max?wrap(txt,opt.max):[txt],lh=size*1.25,y0=y-(ls.length-1)*lh/2;ls.forEach((l,i)=>{if(opt.o){ctx.strokeStyle=opt.o;ctx.lineWidth=size/5;ctx.lineJoin="round";ctx.strokeText(l,x,y0+i*lh)}ctx.fillStyle=color;ctx.fillText(l,x,y0+i*lh)})}
+// ---- audio (synthesized) ----
+let AC=null,master=null,nb=null,userMute=load("_mute","0")==="1",sdkMute=false,adMute=false;
+function applyMute(){if(master)master.gain.value=userMute||sdkMute||adMute?0:.7;$("mute").textContent=userMute||sdkMute?"🔇":"🔊"}
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.connect(AC.destination);nb=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;applyMute()}catch(e){AC=null;return null}}if(AC.state==="suspended")AC.resume();return AC}
+function env(t,v,d){const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);g.connect(master);return g}
+function tone(f0,f1,d,type,v,delay){if(state==="menu"||!ac())return;const t=AC.currentTime+(delay||0),o=AC.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);o.connect(env(t,v,d));o.start(t);o.stop(t+d+.05)}
+function noise(d,v,f,delay){if(state==="menu"||!ac())return;const t=AC.currentTime+(delay||0),s=AC.createBufferSource(),q=AC.createBiquadFilter();s.buffer=nb;q.type="bandpass";q.frequency.value=f;s.connect(q);q.connect(env(t,v,d));s.start(t);s.stop(t+d+.05)}
+["pointerdown","keydown"].forEach(e=>addEventListener(e,()=>ac(),true));
+$("mute").onclick=()=>{userMute=!userMute;save("_mute",userMute?"1":"0");applyMute();$("mute").blur()};applyMute();
+// ---- CrazyGames SDK v3 (guarded: the game also runs without it) ----
+let sdkOK=false;const CG=()=>window.CrazyGames&&window.CrazyGames.SDK,cg=f=>{try{if(sdkOK)f(CG())}catch(e){}};
+(async()=>{try{if(!CG())return;await CG().init();sdkOK=CG().environment!=="disabled";cg(s=>s.game.loadingStop());cg(s=>{const g=s.game;sdkMute=!!(g.settings&&g.settings.muteAudio);applyMute();g.addSettingsChangeListener(n=>{sdkMute=!!n.muteAudio;applyMute()})})}catch(e){sdkOK=false}})();
+function midgame(cb){let done=false;const go=()=>{adMute=false;applyMute();if(!done){done=true;cb()}};if(!sdkOK)return go();try{CG().ad.requestAd("midgame",{adStarted:()=>{adMute=true;applyMute()},adFinished:go,adError:go});setTimeout(go,60000)}catch(e){go()}}
+// ---- shell ----
+let lang=load("_lang",(navigator.language||"").startsWith("vi")?"vi":"en"),state="menu",best=+load("_best","0")||0;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const UI={en:{start:"Play",again:"Play again",share:"Share",copied:"Copied!",best:"Best"},vi:{start:"Chơi",again:"Chơi lại",share:"Chia sẻ",copied:"Đã chép!",best:"Kỷ lục"}};
+function setLang(l){lang=l;save("_lang",l);document.documentElement.lang=l;$("m_title").textContent=T[l].title;$("m_how").textContent=T[l].how;$("b_start").textContent=UI[l].start;$("b_again").textContent=UI[l].again;$("b_share").textContent=UI[l].share}
+function begin(){$("menu").classList.add("hide");$("over").classList.add("hide");reset();state="play";cg(s=>s.game.gameplayStart())}
+let shareTxt="";
+function end(score,head,detail,share){if(state!=="play")return;state="ending";cg(s=>s.game.gameplayStop());tone(392,370,.2,"triangle",.2);tone(311,294,.2,"triangle",.2,.2);tone(233,150,.5,"triangle",.2,.4);
+ if(score>best){best=score;save("_best",best)}shareTxt=share;
+ setTimeout(()=>midgame(()=>{state="over";$("o_head").textContent=head;$("o_score").textContent=fmt(score);$("o_detail").textContent=detail+"\n"+UI[lang].best+": "+fmt(best);$("over").classList.remove("hide")}),1100)}
+$("b_start").onclick=$("b_again").onclick=e=>{e.currentTarget.blur();begin()};
+$("b_share").onclick=()=>{if(navigator.share)navigator.share({text:shareTxt}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(shareTxt).then(()=>{$("b_share").textContent=UI[lang].copied;setTimeout(()=>$("b_share").textContent=UI[lang].share,1500)}).catch(()=>{})};
+cv.addEventListener("pointerdown",e=>{e.preventDefault();if(state!=="play")return;const r=cv.getBoundingClientRect();tap((e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H)});
+addEventListener("keydown",e=>{if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Space"].includes(e.code)&&state==="play")e.preventDefault();if(state==="play"&&!e.repeat)key(e.code)});
+$("l_en").onclick=()=>setLang("en");$("l_vi").onclick=()=>setLang("vi");
+// ==== game ====
+// Hallway greeting game. Someone you know walks toward you: greet at the socially correct distance.
+const T={
+en:{title:"Too Early to Wave",how:"Someone you know is walking toward you down a very long hallway.\n\nSay hi too early → endless eye contact.\nToo late → rude.\n\nTap at the right distance.\nEx or stranger? Do NOT wave.",
+ friend:"Best friend",neighbor:"Neighbor",coworker:"Coworker",boss:"Your boss",ex:"YOUR EX",stranger:"Total stranger",unknown:"Is that...?",
+ hint:{friend:"greet from far away",neighbor:"greet at medium range",coworker:"greet fairly close",boss:"nod when very close",ex:"do NOT wave",stranger:"do NOT wave"},
+ perfect:["Flawless human behavior!","So natural!","Nobody suspects a thing!"],ok:["Acceptable.","Normal enough."],
+ early:m=>`Too early. ${m} more meters of eye contact.`,late:"Too late. They think you hate them.",miss:"You said nothing. They noticed.",
+ exw:"You waved at your EX.",strw:"You don't know this person.",good:["You studied your phone. Nice.","Wall: very interesting.","Dodged."],
+ aw:"AWKWARDNESS",over:"You live here now.",det:n=>n+" encounters survived",share:(s)=>`👋 I scored ${s} at walking past people in a hallway. "Too Early to Wave" is my most realistic game.`},
+vi:{title:"Chào sớm quá rồi!",how:"Một người quen đang đi về phía bạn trong cái hành lang rất dài.\n\nChào sớm quá → nhìn nhau mãi không hết.\nMuộn quá → bị bảo là chảnh.\n\nChạm đúng khoảng cách.\nNgười yêu cũ hay người lạ? ĐỪNG vẫy.",
+ friend:"Bạn thân",neighbor:"Hàng xóm",coworker:"Đồng nghiệp",boss:"Sếp",ex:"NGƯỜI YÊU CŨ",stranger:"Người lạ hoắc",unknown:"Ai như là...?",
+ hint:{friend:"chào từ xa",neighbor:"chào ở tầm vừa",coworker:"chào khi khá gần",boss:"gật đầu khi rất gần",ex:"ĐỪNG vẫy",stranger:"ĐỪNG vẫy"},
+ perfect:["Cư xử như người bình thường!","Tự nhiên quá!","Không ai nghi ngờ gì!"],ok:["Tạm được.","Cũng bình thường."],
+ early:m=>`Sớm quá. Còn ${m} mét nhìn nhau.`,late:"Muộn rồi. Họ nghĩ bạn ghét họ.",miss:"Bạn im lặng. Họ để ý đấy.",
+ exw:"Bạn vừa vẫy NGƯỜI YÊU CŨ.",strw:"Bạn có quen người này đâu.",good:["Cắm mặt vào điện thoại. Chuẩn.","Bức tường này hay thật.","Thoát rồi."],
+ aw:"ĐỘ NGƯỢNG",over:"Thôi chuyển chỗ làm.",det:n=>"Sống sót qua "+n+" lần chạm mặt",share:(s)=>`👋 Mình được ${s} điểm môn đi ngang qua người quen. Bạn có biết chào đúng lúc không?`}};
+const fmt=n=>String(n);
+const K={friend:{z:16,tol:4,c:"#f59f00",h:"#5c3317"},neighbor:{z:9,tol:2.5,c:"#37b24d",h:"#777"},coworker:{z:6,tol:1.9,c:"#4c6ef5",h:"#2b2b2b"},boss:{z:3.4,tol:1.3,c:"#343a40",h:"#adb5bd"},ex:{z:0,tol:0,c:"#e64980",h:"#7b2d12"},stranger:{z:0,tol:0,c:"#868e96",h:"#222"}};
+const ORDER=["friend","coworker","ex","neighbor","boss"];
+let round,score,awk,p,res,resT,clock=0,hand,shown=0;
+function reset(){round=0;score=0;awk=0;hand=0;spawn()}
+function spawn(){const k=round<ORDER.length?ORDER[round]:pick(["friend","neighbor","coworker","boss","coworker","neighbor","ex","stranger"]);
+ p={k,z:30,v:Math.min(14,6.5+round*.3),reveal:round>=6&&k!=="friend"&&Math.random()<.45?12:99,rush:round>=8&&Math.random()<.35?10+Math.random()*12:0};res=null;resT=0}
+function judge(k,z){const d=K[k];if(!d.tol)return{g:"bad",a:40};const e=Math.abs(z-d.z);if(e<=d.tol*.4)return{g:"perfect",a:-10};if(e<=d.tol)return{g:"ok",a:0};return{g:z>d.z?"early":"late",a:Math.round(Math.min(38,14+(e-d.tol)/d.z*26))}}
+function settle(a,pts,m,c){awk=Math.max(0,Math.min(100,awk+a));score+=pts;round++;res={m,c};resT=1.25;if(a>0){tone(200,110,.35,"sawtooth",.13);noise(.15,.15,400)}if(awk>=100)end(score,T[lang].over,T[lang].det(round-1),T[lang].share(score))}
+function greet(){if(res||state!=="play")return;const t=T[lang],j=judge(p.k,p.z);hand=1;
+ if(j.g==="perfect"){tone(660,660,.1,"triangle",.2);tone(990,990,.2,"triangle",.2,.09);settle(j.a,3,pick(t.perfect)+" +3","#b2f2bb")}
+ else if(j.g==="ok"){tone(520,560,.12,"triangle",.18);settle(0,1,pick(t.ok)+" +1","#d8f5a2")}
+ else settle(j.a,0,p.k==="ex"?t.exw:p.k==="stranger"?t.strw:j.g==="early"?t.early(Math.round(p.z)):t.late,"#ffa8a8")}
+function tap(){greet()}
+function key(c){if(c==="Space"||c==="ArrowUp"||c==="Enter")greet()}
+function update(dt){clock+=dt;hand=Math.max(0,hand-dt*.8);shown+=(awk-shown)*Math.min(1,dt*6);
+ const v=p.rush&&p.z<p.rush?p.v*1.6:p.v;p.z-=(res&&!p.gone?v*.8:v)*dt;
+ if(!res&&p.z<=.7){p.gone=true;if(K[p.k].tol)settle(34,0,T[lang].miss,"#ffa8a8");else{tone(440,440,.1,"sine",.15);settle(-5,2,pick(T[lang].good)+" +2","#b2f2bb")}}
+ if(res&&state==="play"){resT-=dt;if(resT<=0)spawn()}}
+const per=z=>2.2/(Math.max(-.9,z)+2.2),HY=235,FL=345;
+function person(){if(p.z<-.9)return;const s=per(p.z),y=HY+s*FL,x=W/2+(p.z<3?(3-p.z)*26:0),h=s*350,d=K[p.k],known=p.z<p.reveal||res,c=known?d.c:"#555",hair=known?d.h:"#333",st=Math.sin(clock*9)*h*.05;
+ ctx.save();ctx.translate(x,y);ctx.lineCap="round";ctx.strokeStyle="#2b2d42";ctx.lineWidth=h*.11;ctx.beginPath();ctx.moveTo(-h*.06,-h*.42);ctx.lineTo(-h*.08,-Math.max(0,st));ctx.moveTo(h*.06,-h*.42);ctx.lineTo(h*.08,-Math.max(0,-st));ctx.stroke();
+ ctx.strokeStyle=c;ctx.lineWidth=h*.08;ctx.beginPath();ctx.moveTo(-h*.14,-h*.72);ctx.lineTo(-h*.2,-h*.46+st);ctx.moveTo(h*.14,-h*.72);const wave=res&&K[p.k].tol&&hand>0;ctx.lineTo(wave?h*(.27+Math.sin(clock*14)*.04):h*.2,wave?-h*.96:-h*.46-st);ctx.stroke();
+ rr(-h*.16,-h*.78,h*.32,h*.4,h*.07,c);circ(0,-h*.89,h*.115,hair);circ(0,-h*.865,h*.095,known?"#ffd8b1":"#777");
+ if(known&&h>50){circ(-h*.035,-h*.875,h*.013,"#222");circ(h*.035,-h*.875,h*.013,"#222");ctx.strokeStyle="#8a3b2a";ctx.lineWidth=h*.012;ctx.beginPath();if(p.k==="ex"||(res&&res.c==="#ffa8a8"))ctx.arc(0,-h*.81,h*.03,3.5,5.9);else ctx.arc(0,-h*.845,h*.03,.4,2.7);ctx.stroke()}
+ ctx.restore()}
+function draw(){const t=T[lang];
+ ctx.fillStyle="#e9ecef";ctx.fillRect(0,0,W,H);
+ const q=(a,c)=>{ctx.fillStyle=c;ctx.beginPath();a.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.fill()};
+ q([[0,0],[W,0],[200,215],[160,215]],"#f8f9fa");q([[0,0],[160,215],[160,250],[0,H]],"#c5d3e0");q([[W,0],[200,215],[200,250],[W,H]],"#b4c5d6");q([[160,250],[200,250],[W+60,H],[-60,H]],"#a98467");
+ ctx.fillStyle="#fff3bf";ctx.fillRect(160,215,40,35);
+ for(const z of [2,5,9,15,24]){const s=per(z),y=HY+s*FL,x=160*s*1.15+20,hh=s*270;for(const sg of [-1,1]){const x1=W/2+sg*x,x2=W/2+sg*x*.86;q([[x1,y],[x2,y-s*20],[x2,y-hh*.93],[x1,y-hh]],"#7f5539")}}
+ // coaching strip for the first encounters
+ const d=K[p.k];if(round<5&&d.tol&&!res){const a=HY+per(d.z+d.tol)*FL,b=HY+per(Math.max(0,d.z-d.tol))*FL,w=y=>(y-250)/(H-250)*200+20;q([[W/2-w(a),a],[W/2+w(a),a],[W/2+w(b),b],[W/2-w(b),b]],"rgba(64,192,87,.5)")}
+ person();
+ // own hand
+ if(hand>0){ctx.save();ctx.translate(292,600);ctx.rotate(Math.sin(clock*16)*.22);ctx.strokeStyle="#4263eb";ctx.lineWidth=40;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(0,70);ctx.lineTo(0,10);ctx.stroke();ctx.font="74px 'Segoe UI Emoji','Apple Color Emoji',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("✋",0,-30);ctx.restore()}
+ // hud
+ text(String(score),18,30,32,"#fff",{a:"left",o:"#343a40"});
+ text(t.aw,W/2,16,11,"#495057");rr(96,24,168,14,7,"rgba(0,0,0,.18)");if(shown>5)rr(96,24,168*shown/100,14,7,shown>65?"#e03131":shown>35?"#f08c00":"#37b24d");
+ const known=p.z<p.reveal||res;ctx.lineWidth=3;rr(50,58,W-100,round<5||!known?56:44,14,"#fff",known?d.c:"#555");text(known?t[p.k]:t.unknown,W/2,round<5?77:known?80:86,21,known?d.c:"#555");if(round<5&&!res)text(t.hint[p.k],W/2,99,13,"#495057",{w:600});
+ if(res)text(res.m,W/2,158,20,res.c,{o:"#212529",max:310})}
+window.__game={greet,begin,judge,K,get s(){return{state,round,score,awk,k:p.k,z:p.z,res:res&&res.m}}};
+
+// ==== loop ====
+setLang(lang);reset();let last=0;
+(function frame(ts){const dt=Math.min(.033,(ts-last)/1000||0);last=ts;if(state==="play"||state==="ending")update(dt);ctx.save();draw();ctx.restore();requestAnimationFrame(frame)})(0);
+})();
+</script>
+</body>
+</html>
