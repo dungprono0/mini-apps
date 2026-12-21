@@ -1,0 +1,81 @@
+{
+  "brand": "Before You Pay",
+  "networks": [
+    {
+      "name": "before_you_pay",
+      "front_man": "before_you_pay_guide",
+      "hocon": "./before_you_pay.network.json",
+      "description": "Checks what a recruitment agency in Vietnam may charge a worker going abroad, and drafts the questions to ask before paying.",
+      "tags": [
+        "migrant-workers",
+        "consumer-protection",
+        "vietnam"
+      ],
+      "sample_queries": [
+        "A broker wants 60,000 TWD service fee and 30,000 TWD introduction money for a 3-year home carer job in Taiwan paying 20,000 TWD a month. Is that legal?",
+        "Đi Úc làm nông trại, họ thu 50 triệu tiền dịch vụ, có đúng luật không?",
+        "They want my land papers as security. What should I write back?",
+        "I paid 3,600 USD for a 36-month contract and was sent home after 12 months. It was not my fault. What do I get back?",
+        "Is Company X a licensed agency?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "before_you_pay",
+    "front_man": "before_you_pay_guide",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#174b3a"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "before_you_pay",
+        "front_man": "before_you_pay_guide",
+        "aliases": [
+          "before_you_pay",
+          "before_you_pay_guide"
+        ],
+        "url": "before_you_pay"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "agentTools": [
+      "get_fee_rules",
+      "get_offer_check",
+      "fill_offer",
+      "estimate_refund",
+      "draft_agency_message"
+    ]
+  }
+}

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Before You Pay</title>
+<meta name="description" content="Free check for Vietnamese workers going abroad: what may a recruitment agency legally charge you?">
+<link rel="agent-manifest" href="./agent-manifest.json">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23174b3a'/><path d='M9 16l5 5 9-10' fill='none' stroke='white' stroke-width='4'/></svg>">
+<link rel="stylesheet" href="assistant.css"><link rel="stylesheet" href="styles.css">
+<script type="module" src="page.js"></script><script type="module" src="site.js"></script>
+</head>
+<body>
+<header><div class="wrap head"><strong data-t="title">Before You Pay</strong><button id="lang" type="button" class="quiet" data-t="lang">Tiếng Việt</button></div></header>
+<main class="wrap">
+<div class="intro"><h1 data-t="title">Before You Pay</h1><p data-t="tag"></p><button id="demo" type="button" data-t="demo"></button></div>
+<div class="cols">
+<form id="offer" autocomplete="off">
+<h2 data-t="offer"></h2>
+<label class="full"><span data-t="job"></span><select id="job" name="job"></select></label>
+<div class="grid">
+<label><span data-t="wage"></span><input name="wage" type="number" min="0" inputmode="decimal"></label>
+<label><span data-t="cur"></span><select id="currency" name="currency"></select></label>
+<label><span data-t="months"></span><input name="months" type="number" min="1" max="120" step="1" inputmode="numeric"></label>
+<label><span data-t="payDate"></span><input name="payDate" type="date"></label>
+<label><span data-t="serviceFee"></span><input name="serviceFee" type="number" min="0" inputmode="decimal"></label>
+<label><span data-t="brokerFee"></span><input name="brokerFee" type="number" min="0" inputmode="decimal"></label>
+<label><span data-t="trainingFee"></span><input name="trainingFee" type="number" min="0" inputmode="decimal"></label>
+<label><span data-t="deposit"></span><input name="deposit" type="number" min="0" inputmode="decimal"></label>
+<label class="full"><span data-t="foreignPaid"></span><input name="foreignPaid" type="number" min="0" inputmode="decimal"></label>
+</div>
+<p class="hint" data-t="same"></p>
+<h3 data-t="facts"></h3><div id="facts"></div>
+</form>
+<section id="result" aria-live="polite">
+<h2 id="verdict"></h2><p id="cap"></p><p id="capsub" class="hint"></p><ul id="findings"></ul>
+<h3><label for="msg" data-t="ask"></label></h3><textarea id="msg" readonly rows="11"></textarea><button id="copy" type="button"></button>
+</section>
+</div>
+<section class="band"><h2 data-t="refund"></h2><p data-t="refundIntro"></p>
+<form id="refund" autocomplete="off" class="grid three">
+<label><span data-t="paid"></span><input name="rp" type="number" min="0"></label>
+<label><span data-t="total"></span><input name="rt" type="number" min="1" max="120" value="36"></label>
+<label><span data-t="worked"></span><input name="rw" type="number" min="0" value="12"></label>
+<fieldset class="fact full"><legend data-t="fault"></legend><label><input type="radio" name="rf" value="false" checked><span data-t="no"></span></label><label><input type="radio" name="rf" value="true"><span data-t="yes"></span></label></fieldset>
+</form><p id="refund-out" role="status"></p></section>
+<section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+<h2 id="assistant-heading" data-t="chat"></h2><p data-t="chatSub"></p><p class="assistant-note" data-t="privacy"></p>
+<p id="assistant-status" role="status">Connecting the assistant…</p>
+<div id="agent-app"><div data-ns-slot="header"></div><div class="assistant-panels"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div><div data-ns-slot="settings"></div></div>
+</section>
+<section class="sources"><h2 data-t="src"></h2><p data-t="srcNote"></p><ul>
+<li><a href="https://www.vcci.com.vn/en/legal-document/luat-nguoi-lao-dong-viet-nam-di-lam-viec-o-nuoc-ngoai-theo-hop-dong-nam-2020">Law 69/2020/QH14</a></li>
+<li><a href="https://lawplayer.com/vn/act/vn-congbao-469696">Circular 09/2026/TT-BNV</a></li>
+<li><a href="https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/9/22-qh16.signed.pdf">Law 22/2026/QH16 (PDF)</a></li>
+<li><a href="https://dolab.moha.gov.vn/" data-t="list"></a></li></ul></section>
+</main></body></html>
